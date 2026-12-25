@@ -35,7 +35,14 @@ jobs:
         run: uv run pytest
   deploy:
     runs-on: ubuntu-latest
+    needs: test
+    env:
+      APP_NAME: ${{secrets.APP_NAME}}
+      PORT: ${{secrets.PORT}}
 
     steps:
       - name: checkout laster
         uses: actions/checkout@v7
+
+      - name: Deploy to ephamirial  env
+        run:  echo "Deploying to production... ${{APP_NAME}}"
