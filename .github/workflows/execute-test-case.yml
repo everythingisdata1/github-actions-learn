@@ -1,16 +1,13 @@
-
 # Workflow name displayed in GitHub Actions
-name: ExecuteTestCase_at
+name: CI/CD Pipeline
 
-# Define workflow triggers
 on:
-  # Trigger CI on pushes
   push:
     branches:
       - main
       - 'release/*'
+      - 'feature/*'
 
-  # Trigger CI on pull requests
   pull_request:
     branches:
       - main
@@ -23,9 +20,8 @@ permissions:
   contents: read
 
 jobs:
-  # ==========================================
-  # CI - Continuous Integration
-  # ==========================================
+  lint_execution:
+
   test_execution:
     name: CI - Test Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
@@ -59,7 +55,7 @@ jobs:
 
       # Step 4: Install dependencies
       - name: Install project dependencies
-        run: uv sync --locked --group dev
+        run: uv sync --locked --group test
 
       # Step 5: Verify cache
       - name: Verify dependency cache status
@@ -70,23 +66,14 @@ jobs:
       - name: Run automated test cases
         run: uv run pytest -v
 
-  # ==========================================
-  # CD - Continuous Deployment
-  # ==========================================
   deploy_staging:
     name: CD - Deploy to Staging
 
     # Run deployment only after successful CI
     needs: test_execution
-
-#     Deploy only for pushes to main
-#    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-
     # Call reusable workflow
     uses: ./.github/workflows/reusable-deploy.yml
-
     with:
       environment: staging
-
     secrets:
       deploy-token: ${{ secrets.DEPLOY_TOKEN }}
