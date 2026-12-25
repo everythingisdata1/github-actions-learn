@@ -1,32 +1,40 @@
 name: Run Test Case
 
-# what to run
+# When to run
 on:
   push:
     branches:
       - main
-      - release/*
+      - 'release/*'
+
   pull_request:
     branches:
       - main
 
-# what to run
 jobs:
   test:
     runs-on: ubuntu-latest
+
     steps:
-      # Step1- Checkout code
+
+      # Step 1 - Checkout code
       - name: Code checkout
         uses: actions/checkout@v4
 
-      # Step2- install python
-      - name: Set up Python Env and Test background
-        uses: actions/python@v4
+      # Step 2 - Set up Python
+      - name: Set up Python Environment
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
-      # Step3- create python uv virtual environment
-      - name: Install and create Python venv
+      # Step 3 - Install uv
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      # Step 4 - Install dependencies and create environment
+      - name: Install dependencies
         run: uv sync
 
-      # Step4- run test cases
-      - name: Execute Python test case
-        run: run pytest
+      # Step 5 - Execute test cases
+      - name: Execute Python test cases
+        run: uv run pytest
