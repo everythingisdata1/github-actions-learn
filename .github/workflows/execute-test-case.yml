@@ -79,8 +79,8 @@ jobs:
     # Run deployment only after successful CI
     needs: test_execution
 
-    # Deploy only for pushes to main
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+#     Deploy only for pushes to main
+#    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     # Call reusable workflow
     uses: ./.github/workflows/reusable-deploy.yml
