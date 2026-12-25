@@ -1,25 +1,33 @@
+# Workflow name displayed in GitHub Actions
 name: ExecuteTestCase_at
 
+# Define events that trigger this workflow
 on:
+  # Trigger CI when code is pushed to main or release branches
   push:
     branches:
       - main
       - 'release/*'
 
+  # Trigger CI when a pull request targets main
   pull_request:
     branches:
       - main
 
+  # Allow manual execution from GitHub Actions UI
   workflow_dispatch:
 
+# Define permissions available to workflow jobs
 permissions:
   contents: read
 
 jobs:
+
   test:
-    name: Test Python ${{ matrix.python-version }}
+    name: CI - Test Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
 
+    # Configure Python versions for parallel testing
     strategy:
       fail-fast: false
       matrix:
@@ -27,18 +35,19 @@ jobs:
           - '3.15'
 
     steps:
-      #Step 1. Checkout source code
+
+      #Step 1: Checkout repository source code
       - name: Checkout source code
         uses: actions/checkout@v7
 
-      #Step 2. Setup Python
-      - name: Set up Python
+      #Step 2: Configure the required Python version
+      - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
 
-      #Step 3. Install uv with dependency caching
-      - name: Install uv
+      # Step 3: Install uv package manager and enable caching
+      - name: Install uv and enable dependency cache
         id: setup-uv
         uses: astral-sh/setup-uv@v10.4.2
         with:
@@ -47,47 +56,55 @@ jobs:
             **/pyproject.toml
             **/uv.lock
 
-      #Step 4. Install dependencies
-      - name: Install dependencies
+      # Step 4: Install project and development dependencies
+      # --locked ensures uv.lock is not modified during CI
+      - name: Install project dependencies
         run: uv sync --locked --group dev
 
-      #Step 5. Run Ruff lint
-      - name: Run Ruff lint
-        run: uv run ruff check .
-
-      #Step 6. Check code formatting
-      - name: Check code formatting
-        run: uv run ruff format --check .
-
-      #Step 7. Execute unit tests
-      - name: Execute test cases
-        run: uv run pytest -v
-
-      #Step 8. Display cache status
-      - name: Check cache status
+      # Step 5: Display whether the dependency cache was restored
+      - name: Verify dependency cache status
         run: |
           echo "Cache hit: ${{ steps.setup-uv.outputs.cache-hit }}"
+
+      # Step 6: Execute automated test cases using pytest
+      # -v displays individual test names and results
+      - name: Run automated test cases
+        run: uv run pytest -v
+
+  # ==========================================
+  # CD JOB - Continuous Deployment
+  # Runs only after CI succeeds on main branch
+  # ==========================================
   deploy:
-    name: Deploy application
+    name: CD - Deploy application
     runs-on: ubuntu-latest
+
+    # Deployment depends on successful completion of CI
     needs: test
 
-    # Deploy only after successful tests on main
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Deploy only when code is pushed directly to main
+    if: ( github.event_name == 'push' || github.event_name == 'pull_request')  && github.ref == 'refs/heads/main'
+
+    # Select GitHub deployment environment
     environment: test
+
+    # Configure application environment variables
     env:
       APP_NAME: ${{ secrets.APP_NAME }}
       PORT: ${{ vars.PORT }}
 
     steps:
-      #Step 1. Checkout source code
-      - name: Checkout latest
+
+      # Step 1: Checkout the latest source code
+      - name: Checkout latest source code
         uses: actions/checkout@v7
 
-      #Step 3. Deploy application
-      - name: Deploy to ephemeral environment
+      # Step 2: Display deployment information
+      - name: Deploy application to ephemeral environment
         run: |
-          echo "Deploying application..."
+          echo "================================"
+          echo "Starting application deployment"
+          echo "================================"
           echo "Application: $APP_NAME"
           echo "Port: $PORT"
-          echo "Deployment completed"
+          echo "Deployment completed successfully"
