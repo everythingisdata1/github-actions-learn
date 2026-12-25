@@ -1,7 +1,8 @@
+
 # Workflow name displayed in GitHub Actions
 name: ExecuteTestCase_at
 
-# Define events that trigger this workflow
+# Define workflow triggers
 on:
   # Trigger CI when code is pushed to main or release branches
   push:
@@ -17,17 +18,21 @@ on:
   # Allow manual execution from GitHub Actions UI
   workflow_dispatch:
 
-# Define permissions available to workflow jobs
+# Define workflow permissions
 permissions:
   contents: read
 
 jobs:
 
+  # ==========================================
+  # CI - Continuous Integration
+  # Install dependencies and execute tests
+  # ==========================================
   test:
     name: CI - Test Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
 
-    # Configure Python versions for parallel testing
+    # Configure Python versions for testing
     strategy:
       fail-fast: false
       matrix:
@@ -36,17 +41,17 @@ jobs:
 
     steps:
 
-      #Step 1: Checkout repository source code
+      # Step 1: Checkout repository source code
       - name: Checkout source code
         uses: actions/checkout@v7
 
-      #Step 2: Configure the required Python version
+      # Step 2: Configure Python version
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
 
-      # Step 3: Install uv package manager and enable caching
+      # Step 3: Install uv and enable dependency caching
       - name: Install uv and enable dependency cache
         id: setup-uv
         uses: astral-sh/setup-uv@v10.4.2
@@ -57,33 +62,33 @@ jobs:
             **/uv.lock
 
       # Step 4: Install project and development dependencies
-      # --locked ensures uv.lock is not modified during CI
+      # --locked prevents automatic changes to uv.lock
       - name: Install project dependencies
         run: uv sync --locked --group dev
 
-      # Step 5: Display whether the dependency cache was restored
+      # Step 5: Display dependency cache status
       - name: Verify dependency cache status
         run: |
           echo "Cache hit: ${{ steps.setup-uv.outputs.cache-hit }}"
 
-      # Step 6: Execute automated test cases using pytest
-      # -v displays individual test names and results
+      # Step 6: Execute automated tests
       - name: Run automated test cases
         run: uv run pytest -v
 
   # ==========================================
-  # CD JOB - Continuous Deployment
-  # Runs only after CI succeeds on main branch
+  # CD - Continuous Deployment
+  # Deploy only after successful CI on main
   # ==========================================
   deploy:
     name: CD - Deploy application
     runs-on: ubuntu-latest
 
-    # Deployment depends on successful completion of CI
+    # Wait for CI to complete successfully
     needs: test
 
-    # Deploy only when code is pushed directly to main
-    if: ( github.event_name == 'push' || github.event_name == 'pull_request')  && github.ref == 'refs/heads/main'
+    # Deploy only on direct pushes to main
+    # Pull requests and manual executions will skip deployment
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     # Select GitHub deployment environment
     environment: test
@@ -95,11 +100,11 @@ jobs:
 
     steps:
 
-      # Step 1: Checkout the latest source code
+      # Step 1: Checkout latest source code
       - name: Checkout latest source code
         uses: actions/checkout@v7
 
-      # Step 2: Display deployment information
+      # Step 3: Execute deployment
       - name: Deploy application to ephemeral environment
         run: |
           echo "================================"
