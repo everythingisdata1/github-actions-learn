@@ -33,3 +33,9 @@ jobs:
 
       - name: Execute test cases
         run: uv run pytest
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: checkout laster
+        uses: actions/checkout@v7
