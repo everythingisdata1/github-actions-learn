@@ -20,7 +20,6 @@ permissions:
   contents: read
 
 jobs:
-  lint_execution:
 
   test_execution:
     name: CI - Test Python ${{ matrix.python-version }}
