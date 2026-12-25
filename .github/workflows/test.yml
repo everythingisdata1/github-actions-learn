@@ -88,7 +88,7 @@ jobs:
 
     # Deploy only on direct pushes to main
     # Pull requests and manual executions will skip deployment
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+#    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     # Select GitHub deployment environment
     environment: test
