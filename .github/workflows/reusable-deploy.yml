@@ -1,0 +1,50 @@
+name: Reusable Deploy
+on: #CALL TRIGGER IN AZURE ADO
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+    secrets:
+      deploy-token:
+        required: true
+
+
+jobs:
+  # ==========================================
+  # CD - Continuous Deployment
+  # Deploy only after successful CI on main
+  # ==========================================
+  deploy_to_Stagging:
+    name: CD - Deploy application
+    runs-on: ubuntu-latest
+
+    # Wait for CI to complete successfully
+    needs: test_execution
+
+    # Deploy only on direct pushes to main
+    # Pull requests and manual executions will skip deployment
+    #    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    # Select GitHub deployment environment
+    environment: test
+
+    # Configure application environment variables
+    env:
+      APP_NAME: ${{ secrets.APP_NAME }}
+      PORT: ${{ vars.PORT }}
+
+    steps:
+      # Step 1: Checkout latest source code
+      - name: Checkout latest source code
+        uses: actions/checkout@v7
+
+      # Step 3: Execute deployment
+      - name: Deploy application to ephemeral environment
+        run: |
+          echo "================================"
+          echo "Starting application deployment"
+          echo "================================"
+          echo "Application: $APP_NAME"
+          echo "Port: $PORT"
+          echo "Deployment completed successfully"

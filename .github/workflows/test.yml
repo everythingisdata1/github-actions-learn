@@ -1,4 +1,3 @@
-
 # Workflow name displayed in GitHub Actions
 name: ExecuteTestCase_at
 
@@ -28,7 +27,7 @@ jobs:
   # CI - Continuous Integration
   # Install dependencies and execute tests
   # ==========================================
-  test:
+  test_execution:
     name: CI - Test Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
 
@@ -75,41 +74,9 @@ jobs:
       - name: Run automated test cases
         run: uv run pytest -v
 
-  # ==========================================
-  # CD - Continuous Deployment
-  # Deploy only after successful CI on main
-  # ==========================================
-  deploy:
-    name: CD - Deploy application
-    runs-on: ubuntu-latest
-
-    # Wait for CI to complete successfully
-    needs: test
-
-    # Deploy only on direct pushes to main
-    # Pull requests and manual executions will skip deployment
-#    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-
-    # Select GitHub deployment environment
-    environment: test
-
-    # Configure application environment variables
-    env:
-      APP_NAME: ${{ secrets.APP_NAME }}
-      PORT: ${{ vars.PORT }}
-
-    steps:
-
-      # Step 1: Checkout latest source code
-      - name: Checkout latest source code
-        uses: actions/checkout@v7
-
-      # Step 3: Execute deployment
-      - name: Deploy application to ephemeral environment
-        run: |
-          echo "================================"
-          echo "Starting application deployment"
-          echo "================================"
-          echo "Application: $APP_NAME"
-          echo "Port: $PORT"
-          echo "Deployment completed successfully"
+    deploy_staging:
+      uses: ./.github/workflows/reusable-deploy.yml
+      with:
+        environment: staging
+      secrets:
+        deploy-token: ${{ secrets.APP_NAME  }}
