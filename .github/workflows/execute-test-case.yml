@@ -1,37 +1,35 @@
+
 # Workflow name displayed in GitHub Actions
 name: ExecuteTestCase_at
 
 # Define workflow triggers
 on:
-  # Trigger CI when code is pushed to main or release branches
+  # Trigger CI on pushes
   push:
     branches:
       - main
       - 'release/*'
 
-  # Trigger CI when a pull request targets main
+  # Trigger CI on pull requests
   pull_request:
     branches:
       - main
 
-  # Allow manual execution from GitHub Actions UI
+  # Allow manual execution
   workflow_dispatch:
 
-# Define workflow permissions
+# Workflow permissions
 permissions:
   contents: read
 
 jobs:
-
   # ==========================================
   # CI - Continuous Integration
-  # Install dependencies and execute tests
   # ==========================================
   test_execution:
     name: CI - Test Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
 
-    # Configure Python versions for testing
     strategy:
       fail-fast: false
       matrix:
@@ -39,18 +37,17 @@ jobs:
           - '3.15'
 
     steps:
-
-      # Step 1: Checkout repository source code
+      # Step 1: Checkout source code
       - name: Checkout source code
         uses: actions/checkout@v7
 
-      # Step 2: Configure Python version
-      - name: Set up Python ${{ matrix.python-version }}
+      # Step 2: Configure Python
+      - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
 
-      # Step 3: Install uv and enable dependency caching
+      # Step 3: Install uv
       - name: Install uv and enable dependency cache
         id: setup-uv
         uses: astral-sh/setup-uv@v10.4.2
@@ -60,23 +57,36 @@ jobs:
             **/pyproject.toml
             **/uv.lock
 
-      # Step 4: Install project and development dependencies
-      # --locked prevents automatic changes to uv.lock
+      # Step 4: Install dependencies
       - name: Install project dependencies
         run: uv sync --locked --group dev
 
-      # Step 5: Display dependency cache status
+      # Step 5: Verify cache
       - name: Verify dependency cache status
         run: |
           echo "Cache hit: ${{ steps.setup-uv.outputs.cache-hit }}"
 
-      # Step 6: Execute automated tests
+      # Step 6: Execute tests
       - name: Run automated test cases
         run: uv run pytest -v
 
-    deploy_staging:
-      uses: ./.github/workflows/reusable-deploy.yml
-      with:
-        environment: staging
-      secrets:
-        deploy-token: ${{ secrets.APP_NAME  }}
+  # ==========================================
+  # CD - Continuous Deployment
+  # ==========================================
+  deploy_staging:
+    name: CD - Deploy to Staging
+
+    # Run deployment only after successful CI
+    needs: test_execution
+
+    # Deploy only for pushes to main
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    # Call reusable workflow
+    uses: ./.github/workflows/reusable-deploy.yml
+
+    with:
+      environment: staging
+
+    secrets:
+      deploy-token: ${{ secrets.DEPLOY_TOKEN }}
