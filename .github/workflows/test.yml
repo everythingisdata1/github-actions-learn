@@ -44,7 +44,7 @@ jobs:
 
     env:
       APP_NAME: ${{ secrets.APP_NAME }}
-      PORT: ${{ secrets.PORT }}
+      PORT: ${{ vars.PORT }}
 
     steps:
       - name: Checkout latest
