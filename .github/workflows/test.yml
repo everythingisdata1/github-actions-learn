@@ -36,7 +36,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     needs: test
-    if: github.event_type=='push' && github.ref='refs/head/main'
+    if: github.event_type=='push' && github.ref=='refs/head/main'
     environment: 'test'
     env:
       APP_NAME: ${{secrets.APP_NAME}}
