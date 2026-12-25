@@ -1,8 +1,8 @@
 name: Run Test Case
 
-# what to run 
+# what to run
 on:
-  push: 
+  push:
     branches:
       - main
       - release/*
@@ -10,23 +10,23 @@ on:
     branches:
       - main
 
-# what to run 
+# what to run
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      # Step1- Checkout code 
+      # Step1- Checkout code
       - name: Code checkout
         uses: actions/checkout@v4
 
-       # Step1- install python 
+      # Step2- install python
       - name: Set up Python Env and Test background
         uses: actions/python@v4
 
-       # Step1- create python uv virtual environment
+      # Step3- create python uv virtual environment
       - name: Install and create Python venv
         run: uv sync
 
-       # Step1- run test cases
+      # Step4- run test cases
       - name: Execute Python test case
         run: run pytest
